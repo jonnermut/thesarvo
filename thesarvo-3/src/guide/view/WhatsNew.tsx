@@ -71,18 +71,22 @@ function Run({ change: c }: { change: RecentChange }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="min-w-0">
-      <span className="font-semibold">{c.name}</span>{' '}
-      {c.pages?.length ? (
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="text-left text-muted hover:underline">
-          {c.description} · {day(c.at)} <span className="text-link">{open ? '▾' : '▸'}</span>
-        </button>
-      ) : (
-        <span className="text-muted">
-          {c.description} · {day(c.at)}
-        </span>
+      <span className="font-semibold">{c.name}</span>
+      <span className="text-muted">
+        {' '}
+        {c.description} · {day(c.at)}
+      </span>
+      {!!c.pages?.length && (
+        <>
+          {' · '}
+          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="text-link hover:underline">
+            {open ? 'Hide' : 'Show'} {c.pages.length === 1 ? 'the guide' : `the ${c.pages.length} guides`}
+          </button>
+        </>
       )}
       {open && (
-        <ul className="mt-1 space-y-0.5 border-l border-line pl-2">
+        // A long run (the guide QA touched 235 guides) scrolls inside the card instead of stretching the row.
+        <ul className="mt-1 max-h-60 space-y-0.5 overflow-y-auto overscroll-contain border-l border-line pl-2">
           {c.pages?.map((p) => (
             <li key={p.path} className="line-clamp-2">
               <Link to="/g/$" params={{ _splat: p.path }} search={{ history: true }} hash={c.session} rel="nofollow" className="text-link hover:underline">
