@@ -1,0 +1,21 @@
+thesarvo-3/src/guide/content/recent.test.ts
+  s_76d4dec3fead4b::t_9609e492231408 48,50
+thesarvo-3/src/guide/save/history.ts
+  s_76d4dec3fead4b::t_9609e492231408 25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cef329f4e91b151ac52e251b7c25f2c6ce879318",
+  "prompts": {},
+  "sessions": {
+    "s_76d4dec3fead4b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f48d3c69-c7ba-48de-9066-c308130d184d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jon Nermut <jon.nermut@gmail.com>"
+    }
+  }
+}
