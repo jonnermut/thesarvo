@@ -22,7 +22,7 @@ export type HistoryEntry = {
   /** e.g. "edited the climb Albatros", "added 4 climbs and a topo". */
   description: string
   note?: string
-  /** One run over many guides (the same `session` on each, e.g. a bot's copy-edit): What's new shows the run as one line, this text with `{n}` for the number of guides and `{count}` for the sum of their `batchCount`, e.g. "fixed up {n} guides", "converted {count} old PDF topos". */
+  /** One run over many guides (the same `session` on each, e.g. a bot's copy-edit): What's new shows the run as one line, this text with `{n}` for the number of guides and `{count}` for the sum of their `batchCount`, e.g. "fixed up {n} guides", "converted {count} topos". */
   batch?: string
   /** How many things this guide's part of a batch run did (topos converted), for `{count}`; 1 when not given. */
   batchCount?: number
