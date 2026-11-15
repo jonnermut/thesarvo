@@ -42,6 +42,13 @@ describe('recentChanges', () => {
       { id: '4', session: 'c' },
       { id: '1', session: 'a' },
     ])
+    expect(recentChanges(pages)[1].pages).toEqual(['1', '2', '3'].map((id) => ({ path: id, title: `Page ${id}`, description: 'fixed up 3 climbs' })))
+  })
+  it('counts what a run did with {count}, the sum of each guide’s batchCount', () => {
+    const bot = (end: string, batchCount?: number): HistoryEntry => ({ ...entry('pdf-1', end, 'thesarvo bot', 'added 2 topos'), batch: 'converted {count} old PDF topos in {n} guides', ...(batchCount && { batchCount }) })
+    const pages = [{ node: node('1'), history: [bot('2026-05-01T00:00:00Z', 2)] }, { node: node('2'), history: [bot('2026-05-01T00:00:01Z')] }]
+    expect(recentChanges(pages)).toMatchObject([{ description: 'converted 3 old PDF topos in 2 guides', guides: 2 }])
+    expect(recentChanges(pages)[0]).not.toHaveProperty('count')
   })
 })
 

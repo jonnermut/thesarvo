@@ -22,8 +22,10 @@ export type HistoryEntry = {
   /** e.g. "edited the climb Albatros", "added 4 climbs and a topo". */
   description: string
   note?: string
-  /** One run over many guides (the same `session` on each, e.g. a bot's copy-edit): What's new shows the run as one line, this text with `{n}` for the number of guides, e.g. "fixed up {n} guides". */
+  /** One run over many guides (the same `session` on each, e.g. a bot's copy-edit): What's new shows the run as one line, this text with `{n}` for the number of guides and `{count}` for the sum of their `batchCount`, e.g. "fixed up {n} guides", "converted {count} old PDF topos". */
   batch?: string
+  /** How many things this guide's part of a batch run did (topos converted), for `{count}`; 1 when not given. */
+  batchCount?: number
 }
 
 /** `guide` is the guide after the save, to name blocks that only moved. */
@@ -147,7 +149,8 @@ const list = (items: string[]) => (items.length < 2 ? (items[0] ?? '') : `${item
 
 /** Two or fewer named, more counted by kind: "the climb Albatros and a topo", "4 climbs and a topo". */
 function some(nodes: GuideNode[]): string {
-  if (nodes.length <= 2) return list(nodes.map(label))
+  // Two of the same unnamed kind are "2 topos", not "a topo and a topo".
+  if (nodes.length <= 2 && new Set(nodes.map(label)).size === nodes.length) return list(nodes.map(label))
   const counts = new Map<Kind, number>()
   for (const n of nodes) counts.set(kindOf(n), (counts.get(kindOf(n)) ?? 0) + 1)
   return list([...counts].map(([k, count]) => (count === 1 ? `a ${k.one}` : `${count} ${k.many}`)))

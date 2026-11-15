@@ -40,13 +40,7 @@ export function WhatsNew() {
             <li key={c.id} className="flex items-start gap-2">
               <Avatar ids={[c.sub, c.key].filter((x): x is string => !!x)} name={c.name} className="mt-0.5 size-5 shrink-0 text-[10px]" />
               {c.guides ? (
-                <div className="line-clamp-2 min-w-0">
-                  <span className="font-semibold">{c.name}</span>
-                  <span className="text-muted">
-                    {' '}
-                    {c.description} · {day(c.at)}
-                  </span>
-                </div>
+                <Run change={c} />
               ) : (
                 <div className="line-clamp-2 min-w-0">
                   <Link to="/g/$" params={{ _splat: c.path }} search={{ history: true }} hash={c.session} rel="nofollow" className="font-semibold text-link hover:underline">
@@ -69,5 +63,36 @@ export function WhatsNew() {
         )}
       </section>
     </li>
+  )
+}
+
+/** A batch run over many guides: one line, opening to the guides it changed, each linking to the run on that guide's history. */
+function Run({ change: c }: { change: RecentChange }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="min-w-0">
+      <span className="font-semibold">{c.name}</span>{' '}
+      {c.pages?.length ? (
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="text-left text-muted hover:underline">
+          {c.description} · {day(c.at)} <span className="text-link">{open ? '▾' : '▸'}</span>
+        </button>
+      ) : (
+        <span className="text-muted">
+          {c.description} · {day(c.at)}
+        </span>
+      )}
+      {open && (
+        <ul className="mt-1 space-y-0.5 border-l border-line pl-2">
+          {c.pages?.map((p) => (
+            <li key={p.path} className="line-clamp-2">
+              <Link to="/g/$" params={{ _splat: p.path }} search={{ history: true }} hash={c.session} rel="nofollow" className="text-link hover:underline">
+                {p.title}
+              </Link>
+              <span className="text-muted"> · {p.description}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

@@ -29,6 +29,7 @@ describe('describe', () => {
   })
   it('counts more', () => {
     expect(said(base, guide(...base.nodes, climb('4'), climb('5'), climb('6'), climb('7'), topo))).toBe('added 4 climbs and a topo')
+    expect(said(base, guide(...base.nodes, topo, { ...topo, id: '11' }))).toBe('added 2 topos')
   })
   it('tells a grade or stars change', () => {
     expect(said(base, guide(header, climb('1', 'Albatros', { grade: '21' }), climb('2', 'Bat'), text('3', 'Hi')))).toBe('changed the grade of Albatros from 20 to 21')
