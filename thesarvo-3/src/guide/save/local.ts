@@ -1,5 +1,7 @@
+import { execFile } from 'node:child_process'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { promisify } from 'node:util'
 import type { Guide } from '#/guide/model/types'
 import { getFullContent } from '#/guide/content'
 import { formatJson } from '#/guide/content/syncFeed'
@@ -9,7 +11,9 @@ import type { HistoryEntry } from './history'
 import type { StoredIndexNode } from '#/guide/content/syncFeed'
 import { bodyPath, guidePath, historyPath, indexPath, movedPath } from './repo'
 import type { Moved } from './treeOps'
-import type { BodyRepo, GuideRepo, PageRepo, Stored, StoredBody } from './repo'
+import type { BodyRepo, Commit, GuideRepo, PageRepo, Stored, StoredBody } from './repo'
+
+const run = promisify(execFile)
 
 const storedOf = (n: IndexNode): StoredIndexNode => ({ id: n.id, title: n.title, children: n.children.map(storedOf) })
 
@@ -26,13 +30,22 @@ const textVersion = (s: string) => {
 
 /**
  * Saves for development, in a gitignored folder laid out like the content repo. A guide not saved there yet is read
- * from the content source. Saves are not committed anywhere.
+ * from the content source. With `commit` (`SAVES_COMMIT=1`, the folder a content checkout on a branch) each save is
+ * also a git commit of just the files it wrote, so edits can be checked locally before the branch is merged.
  */
 export class LocalRepo implements GuideRepo, PageRepo, BodyRepo {
   constructor(
     private readonly dir: string,
     private readonly source: () => Pick<ContentSource, 'getGuide' | 'getIndex' | 'getPageBody'>,
+    private readonly commits = false,
   ) {}
+
+  /** Commits the files a save wrote, and nothing else in the checkout. */
+  private async git(files: string[], message: Commit['message']) {
+    if (!this.commits) return
+    await run('git', ['-C', this.dir, 'add', '--', ...files])
+    await run('git', ['-C', this.dir, 'commit', '-q', '-m', message.headline, ...(message.body ? ['-m', message.body] : []), '--', ...files])
+  }
 
   /** The saved guide, if this folder has one. */
   async saved(id: string): Promise<Guide | null> {
@@ -61,6 +74,7 @@ export class LocalRepo implements GuideRepo, PageRepo, BodyRepo {
     if (now && now.head !== head) return null
     await this.write(historyPath(id), history)
     await this.write(bodyPath(id), html)
+    await this.git([historyPath(id), bodyPath(id)], message)
     console.log(`saved page ${id}: ${message.headline}`)
     return textVersion(html)
   }
@@ -85,6 +99,7 @@ export class LocalRepo implements GuideRepo, PageRepo, BodyRepo {
     await this.write(historyPath(id), history)
     await this.write('guide' in content ? guidePath(id) : bodyPath(id), 'guide' in content ? content.guide : content.html)
     await this.write(indexPath, index)
+    await this.git([historyPath(id), 'guide' in content ? guidePath(id) : bodyPath(id), indexPath], message)
     console.log(`added page ${id}: ${message.headline}`)
     return 'guide' in content ? version(content.guide) : textVersion(content.html)
   }
@@ -94,6 +109,7 @@ export class LocalRepo implements GuideRepo, PageRepo, BodyRepo {
     if (now.head !== head) return null
     await this.write(indexPath, index)
     if (moved) await this.write(movedPath, moved)
+    await this.git(moved ? [indexPath, movedPath] : [indexPath], message)
     console.log(`changed the page tree: ${message.headline}`)
     return canonical(index)
   }
@@ -103,10 +119,11 @@ export class LocalRepo implements GuideRepo, PageRepo, BodyRepo {
     if (now && now.head !== head) return null
     await this.write(historyPath(id), history)
     await this.write(guidePath(id), guide)
+    await this.git([historyPath(id), guidePath(id)], message)
     console.log(`saved ${id}: ${message.headline}`)
     return version(guide)
   }
 }
 
 let local: LocalRepo | undefined
-export const localRepo = () => (local ??= new LocalRepo(process.env.SAVES_DIR ?? '.saves', () => getFullContent().all))
+export const localRepo = () => (local ??= new LocalRepo(process.env.SAVES_DIR ?? '.saves', () => getFullContent().all, !!process.env.SAVES_COMMIT))

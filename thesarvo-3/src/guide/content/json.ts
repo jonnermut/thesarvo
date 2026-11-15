@@ -55,13 +55,17 @@ export class JsonContentSource implements ContentSource {
 
   private async loadIndex() {
     const raw = JSON.parse(await readFile(path.join(this.dir, 'index.json'), 'utf8')) as RawIndexNode
-    const pages = path.join(this.dir, 'pages')
-    const guides = new Set<string>()
-    for (const id of await readdir(pages)) {
-      if (await access(path.join(pages, id, 'guide.json')).then(() => true, () => false)) guides.add(`${id}.xml`)
-    }
-    return toNode(raw, '', guides)
+    return toNode(raw, '', await guideFiles(path.join(this.dir, 'pages')))
   }
+}
+
+/** The guides in a `pages` folder, as `<id>.xml` the way the index marks them: the folders with a `guide.json` (a prose page has a `page.html`). */
+export async function guideFiles(pages: string): Promise<Set<string>> {
+  const guides = new Set<string>()
+  for (const id of await readdir(pages).catch(() => [] as string[])) {
+    if (await access(path.join(pages, id, 'guide.json')).then(() => true, () => false)) guides.add(`${id}.xml`)
+  }
+  return guides
 }
 
 /** `access.json` of a content repo checkout (none: everything is public). */

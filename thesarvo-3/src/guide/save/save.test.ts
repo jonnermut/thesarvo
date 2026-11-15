@@ -1,5 +1,6 @@
 import { generateKeyPairSync, createVerify } from 'node:crypto'
-import { mkdtemp, readFile } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -10,6 +11,9 @@ import { LocalRepo } from './local'
 import type { Commit, GuideRepo, Stored } from './repo'
 import { emailKey } from '#/guide/avatars/keys'
 import { saveGuide } from './save'
+import { promisify } from 'node:util'
+
+const run = promisify(execFile)
 
 const header: Header = { type: 'header', id: 'h', name: 'Bruny', rock: '', sun: '', walk: '', access: '', camping: '', acknowledgement: '', intro: '', history: '', autonumber: '' }
 const text = (id: string, t = ''): TextBlock => ({ type: 'text', id, cls: 'text', text: t })
@@ -77,6 +81,21 @@ describe('LocalRepo', () => {
     expect(await repo.commit({ id: '7', head: first?.head ?? '', guide: base(), history: [], message })).toBeNull()
     expect(JSON.parse(await readFile(path.join(dir, 'pages/7/guide.json'), 'utf8'))).toEqual(guide(header, text('1', 'saved')))
     expect((await repo.read('7'))?.head).toBe(head)
+  })
+  it('commits just the files a save wrote when asked to', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'saves-'))
+    const git = (...args: string[]) => run('git', ['-C', dir, ...args]).then((r) => r.stdout.trim())
+    await git('init', '-q')
+    await git('config', 'user.email', 'qa@example.com')
+    await git('config', 'user.name', 'QA')
+    await writeFile(path.join(dir, 'other.txt'), 'not saved')
+    const source = { getGuide: () => Promise.resolve(guide(header)), getIndex: () => Promise.reject(new Error('no index')), getPageBody: () => Promise.resolve(null) }
+    const repo = new LocalRepo(dir, () => source, true)
+    const first = await repo.read('7')
+    await repo.commit({ id: '7', head: first?.head ?? '', guide: guide(header, text('1', 'saved')), history: [], message: { headline: 'Bruny: text', body: 'by Jon' } })
+    expect(await git('log', '--format=%s|%b')).toBe('Bruny: text|by Jon')
+    expect((await git('show', '--name-only', '--format=')).split('\n').sort()).toEqual(['pages/7/guide.json', 'pages/7/history.json'])
+    expect(await git('status', '--porcelain')).toBe('?? other.txt')
   })
   const base = () => guide(header)
 })

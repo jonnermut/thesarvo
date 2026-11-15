@@ -55,7 +55,10 @@ access. Groups are roles (`admins` is the admin role); who is in a group is `pri
 
 Editor edits save by themselves through `POST /g/api/save` (`thesarvo-private/docs/plan-backend.md` B2), with a draft in
 localStorage until each save succeeds. The dev server saves to `.saves/` (gitignored; `SAVES_DIR` overrides) and
-reads guides from there first; delete it to start again. Elsewhere saving commits to GitHub when `CONTENT_REPO`
+reads guides from there first; delete it to start again. To check edits locally before they go live, point both
+`CONTENT_DIR` and `SAVES_DIR` at a content checkout on a branch (a git worktree, never `main`) and set `SAVES_COMMIT=1`:
+each save is then a commit of just the files it wrote, on that branch, to merge into `main` when checked. Sign-in
+needs port 47213 (the only local Cognito callback). Elsewhere saving commits to GitHub when `CONTENT_REPO`
 (`owner/name`, optional `CONTENT_BRANCH`) and `GITHUB_TOKEN` or `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID` and
 `GITHUB_APP_PRIVATE_KEY` are set; without them the API answers 501 and the editor keeps drafts only. Photo uploads
 go to S3.

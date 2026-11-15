@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { Guide } from '#/guide/model/types'
 import { DEFAULT_CONTENT_DIR } from './defaultDir'
@@ -7,7 +7,7 @@ import type { RawIndexNode } from './disk'
 import { publicSource } from './access'
 import type { AccessMap } from './access'
 import { freshSource } from './fresh'
-import { JsonContentSource, readAccess } from './json'
+import { JsonContentSource, guideFiles, readAccess } from './json'
 import type { ContentSource, IndexNode } from './types'
 
 let source: ContentSource | undefined
@@ -55,7 +55,8 @@ function withSaves(s: ContentSource, dir: string) {
   s.getIndex = async () => {
     const saved = await readFile(path.join(dir, 'index.json'), 'utf8').catch(() => null)
     if (!saved) return getIndex()
-    const guides = new Set((await readdir(path.join(dir, 'pages')).catch(() => [] as string[])).map((id) => `${id}.xml`))
+    // Only folders with a guide.json: a prose page added here, or every page when the saves folder is a content checkout (QA), is not a guide.
+    const guides = await guideFiles(path.join(dir, 'pages'))
     const mark = (n: IndexNode) => (n.isGuide && guides.add(`${n.id}.xml`), n.children.forEach(mark))
     mark(await getIndex())
     return toNode(JSON.parse(saved) as RawIndexNode, '', guides)
