@@ -1,0 +1,29 @@
+thesarvo-3/src/guide/view/WhatsNew.tsx
+  s_76d4dec3fead4b::t_71ff90cfaa7075 43,68-96
+  s_76d4dec3fead4b::t_1ccb378878c041 97-98
+thesarvo-3/src/guide/content/recent.test.ts
+  s_76d4dec3fead4b::t_64c36f5057625b 45-51
+thesarvo-3/src/guide/save/history.test.ts
+  s_76d4dec3fead4b::t_6f28fcaf11d639 32
+thesarvo-3/src/guide/content/recent.ts
+  s_76d4dec3fead4b::t_969c4068b4b5a4 25-26,31
+  s_76d4dec3fead4b::t_8c40b6d7ffc5db 5-9,19,24,32
+thesarvo-3/src/guide/save/history.ts
+  s_76d4dec3fead4b::t_8c40b6d7ffc5db 25,27-28,152-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8d8e5fc91ccf0f3a9be6a9d00fd59f4eb1477660",
+  "prompts": {},
+  "sessions": {
+    "s_76d4dec3fead4b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f48d3c69-c7ba-48de-9066-c308130d184d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jon Nermut <jon.nermut@gmail.com>"
+    }
+  }
+}
