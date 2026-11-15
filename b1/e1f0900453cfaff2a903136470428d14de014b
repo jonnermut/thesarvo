@@ -1,0 +1,19 @@
+thesarvo-3/src/guide/view/WhatsNew.tsx
+  s_76d4dec3fead4b::t_b84a1755616de7 74-85,88-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b1e1f0900453cfaff2a903136470428d14de014b",
+  "prompts": {},
+  "sessions": {
+    "s_76d4dec3fead4b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f48d3c69-c7ba-48de-9066-c308130d184d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jon Nermut <jon.nermut@gmail.com>"
+    }
+  }
+}
