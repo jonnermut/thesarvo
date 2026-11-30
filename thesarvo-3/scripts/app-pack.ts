@@ -22,6 +22,7 @@ import { buildAppManifest } from '../src/app/manifest'
 import type { AppImage } from '../src/app/manifest'
 import { QUALITY, SITE_PREFIXES, WIDTH, currentFiles, imagesToMake, keepOriginal, keptImages, variantKey } from '../src/app/pack'
 import type { FileState, ImageEntry, Original } from '../src/app/pack'
+import { retry } from '../src/aws/retry'
 import { credentialsFromEnv, getObject, listObjects, putObject } from '../src/aws/s3'
 import type { Credentials } from '../src/aws/s3'
 
@@ -59,14 +60,10 @@ async function walk(dir: string, base = ''): Promise<string[]> {
   return (await Promise.all(names.map((e) => (e.isDirectory() ? walk(dir, `${base}${e.name}/`) : [`${base}${e.name}`])))).flat()
 }
 
+const listing = (prefix: string) => retry(() => listObjects(bucket, c, prefix))
 const json = async <T>(key: string, fallback: T): Promise<T> => {
-  const body = await getObject(bucket, c, key)
+  const body = await retry(() => getObject(bucket, c, key))
   return body ? (JSON.parse(body.toString('utf8')) as T) : fallback
-}
-const retry = async <T>(work: () => Promise<T>): Promise<T> => {
-  for (let attempt = 1; ; attempt++) {
-    try { return await work() } catch (err) { if (attempt >= 5) throw err; await new Promise((r) => setTimeout(r, attempt * 500)) }
-  }
 }
 const put = (key: string, body: Buffer | string, type: string, cache: string) => (dry ? Promise.resolve() : retry(() => putObject(bucket, c, key, Buffer.from(body), { contentType: type, cacheControl: cache })))
 
@@ -75,7 +72,7 @@ const tree = JSON.parse(await readFile(path.join(site, 'g-data/manifest.json'), 
 const nodes = new Set(tree.nodes.map((n) => n.id))
 const assets = new Set((await walk(site, 'assets/')).map((p) => p))
 const search = new Set([tree.search.pack, ...Object.values(tree.search.shards)].map((f) => `g-data/search/${f}`))
-const remote = (await Promise.all(SITE_PREFIXES.map((p) => listObjects(bucket, c, p)))).flat()
+const remote = (await Promise.all(SITE_PREFIXES.map((p) => listing(p)))).flat()
 const listed = currentFiles(remote, { assets, search, nodes })
 
 const was = await json<FileState>('app/files-state.json', {})
@@ -105,9 +102,9 @@ await inParallel([...nodes], 16, async (id) => {
   const list = (await exists(local)) ? (JSON.parse(await readFile(local, 'utf8')) as string[]) : await json<string[]>(`g-data/images/${id}.json`, [])
   if (list.length) names.set(id, list)
 })
-const stored = new Map((await listObjects(bucket, c, 'images/')).map((o) => [o.key, o.etag]))
+const stored = new Map((await listing('images/')).map((o) => [o.key, o.etag]))
 for (const [g, list] of names) for (const n of list) { const etag = stored.get(`images/${g}/${n}`); if (etag) originals.push({ g, n, etag }) }
-const variantsHeld = new Set((await listObjects(bucket, c, 'images-app/')).map((o) => o.key))
+const variantsHeld = new Set((await listing('images-app/')).map((o) => o.key))
 
 const typeOf = (x: 'jpg' | 'png') => (x === 'png' ? 'image/png' : 'image/jpeg')
 const upload = async (hash: string, bytes: Buffer, x: 'jpg' | 'png') => {
@@ -146,7 +143,7 @@ if (todo.length) {
     const id = n++
     const file = path.join(tmp, `${id}-${path.basename(o.n)}`)
     try {
-      const bytes = await getObject(bucket, c, `images/${o.g}/${o.n}`)
+      const bytes = await retry(() => getObject(bucket, c, `images/${o.g}/${o.n}`))
       if (!bytes) return
       await writeFile(file, bytes)
       const x = /\.png$/i.test(o.n) ? 'png' : 'jpg'
