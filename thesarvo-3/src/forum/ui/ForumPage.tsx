@@ -385,7 +385,10 @@ function ThreadList({ open }: { open: (id: string) => void }) {
 /** The forum for signed-in users: the list of posts, or one post (`thread`) with its comments. */
 export function ForumPage({ thread, go }: { thread?: string; go: (thread?: string) => void }) {
   const user = useUser()
+  // After mount: the prerender has no window, and the first render must match it.
+  const [app, setApp] = useState(false)
+  useEffect(() => setApp(inApp()), [])
   if (!user)
-    return <p className="text-muted">The forum is for signed-in members. {inApp() ? 'Sign in from the Settings tab.' : 'Use the person button at the top right to sign in.'}</p>
+    return <p className="text-muted">The forum is for signed-in members. {app ? 'Sign in from the Settings tab.' : 'Use the person button at the top right to sign in.'}</p>
   return thread ? <ThreadView id={thread} back={() => go()} /> : <ThreadList open={(id) => go(id)} />
 }
