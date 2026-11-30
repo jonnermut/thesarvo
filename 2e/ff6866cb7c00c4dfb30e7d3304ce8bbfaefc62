@@ -1,0 +1,24 @@
+thesarvo-3/src/aws/retry.test.ts
+  s_e20d0a1ebc47aa::t_f11346309bec95 1-16
+thesarvo-3/scripts/app-pack.ts
+  s_e20d0a1ebc47aa::t_f11346309bec95 25,65,146
+  s_e20d0a1ebc47aa::t_8e8e4cb23dd23b 63,75,105,107
+thesarvo-3/src/aws/retry.ts
+  s_e20d0a1ebc47aa::t_f11346309bec95 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2eff6866cb7c00c4dfb30e7d3304ce8bbfaefc62",
+  "prompts": {},
+  "sessions": {
+    "s_e20d0a1ebc47aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff398479-4fb5-489d-a065-a87610773e55",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Jon Nermut <jon.nermut@gmail.com>"
+    }
+  }
+}
