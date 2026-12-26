@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
-import type { Weather } from '#/weather/bom'
+import { fetchDays } from '#/weather/bom'
+import type { Day } from '#/weather/bom'
 import { iconKind, WeatherIcon } from '#/weather/icons'
 import { PLACES } from '#/weather/places'
 import type { Place } from '#/weather/places'
-import { deg, loadWeather, PlaceCard } from '#/weather/WeatherPanel'
+import { deg, PlaceCard } from '#/weather/WeatherPanel'
 import { useRotation } from './useRotation'
 
 const WEATHER_SECONDS = 8
@@ -24,7 +25,7 @@ function remembered() {
 /**
  * One place's weather as a card among the contents cards, rotating through the Weather page's places.
  * Every place's card sits in the same grid cell (the ones not showing invisible), so the card is always as tall as the tallest and the grid does not jump as it rotates;
- * the others mount a moment after the first, so the page does not ask the Bureau about ten places before showing one.
+ * a place's card mounts when its turn is near (the one showing, then the next), so a short visit asks about two places, not ten.
  * Hovering (or focusing) the card stops the rotation and opens a strip of every place below the card (over the cards beneath, not the forecast), each with today's high; picking one shows it,
  * remembers it, and carries the rotation on from there.
  */
@@ -34,11 +35,13 @@ export function HomeWeather() {
     const i = remembered()
     if (i >= 0) go(i)
   }, [go])
-  const [all, setAll] = useState(false)
+  // Which cards have mounted. The next one follows a moment later, so it is ready when the rotation reaches it.
+  const [seen, setSeen] = useState<ReadonlySet<number>>(new Set())
   useEffect(() => {
-    const t = setTimeout(() => setAll(true), 1500)
+    setSeen((s) => new Set(s).add(at))
+    const t = setTimeout(() => setSeen((s) => new Set(s).add((at + 1) % PLACES.length)), 1500)
     return () => clearTimeout(t)
-  }, [])
+  }, [at])
   // The card is small until the Bureau answers: keep the height it reached last time, so the cards beside and below do not jump (a different width reserves a little wrongly; the card still grows or shrinks to its content).
   const grid = useRef<HTMLDivElement>(null)
   const [reserved, setReserved] = useState<number>()
@@ -87,7 +90,7 @@ export function HomeWeather() {
     <li aria-label="Weather" className="relative min-w-0" {...hold}>
       <div ref={grid} className="grid lg:min-h-[39rem]" style={{ minHeight: reserved }}>
         {PLACES.map((p, i) => (
-          (all || i === at) && (
+          (seen.has(i) || i === at) && (
             <div key={p.name} className={`col-start-1 row-start-1 ${i === at ? '' : 'invisible'}`} aria-hidden={i !== at} inert={i !== at}>
               <PlaceCard place={p} footer={footer} />
             </div>
@@ -108,20 +111,20 @@ export function HomeWeather() {
   )
 }
 
-/** A place's icon and high for today. The forecasts load when the strip first opens, then stay cached. */
+/** A place's icon and high for today. The daily forecasts load when the strip first opens, then stay cached. */
 function Tile({ place, current, onPick }: { place: Place; current: boolean; onPick: () => void }) {
-  const [weather, setWeather] = useState<Weather>()
+  const [days, setDays] = useState<Day[]>()
   useEffect(() => {
     let live = true
-    loadWeather(place).then(
-      (w) => live && setWeather(w),
+    fetchDays(place).then(
+      (d) => live && setDays(d),
       () => {},
     )
     return () => {
       live = false
     }
   }, [place])
-  const today = weather?.days[0]
+  const today = days?.[0]
   const kind = today && iconKind(today.icon)
   return (
     <li>

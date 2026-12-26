@@ -16,7 +16,7 @@ export const dryingWord = (d: number) => (d < 1 ? 'likely damp' : d < 3 ? 'margi
 
 type State = { weather: Weather } | { error: true } | undefined
 
-/** Forecasts and the latest observations for where Tasmanian climbers go, straight from the Bureau of Meteorology in the browser. */
+/** Forecasts and the latest observations for where Tasmanian climbers go, from the Bureau of Meteorology. */
 export function WeatherPanel() {
   return (
     <section aria-label="Weather where we climb" className="mt-4">
@@ -31,7 +31,7 @@ export function WeatherPanel() {
         ))}
       </ul>
       <p className="mt-4 text-xs text-muted">
-        Forecasts and observations © Commonwealth of Australia, Bureau of Meteorology, loaded in your browser from <a className="underline hover:text-navy" href="https://www.bom.gov.au/tas/">bom.gov.au</a>; yesterday's rain and the swell from <a className="underline hover:text-navy" href="https://open-meteo.com/">Open-Meteo</a>. Times are Tasmanian time.
+        Forecasts and observations © Commonwealth of Australia, Bureau of Meteorology, from <a className="underline hover:text-navy" href="https://www.bom.gov.au/tas/">bom.gov.au</a>; yesterday's rain and the swell from <a className="underline hover:text-navy" href="https://open-meteo.com/">Open-Meteo</a>. Times are Tasmanian time.
       </p>
     </section>
   )
@@ -124,7 +124,9 @@ export function PlaceCard({ place, footer }: { place: Place; footer?: ReactNode 
           <TodayIcon descriptor={today.icon} />
           <div>
             <p className="font-semibold">
-              Today {deg(today.min)}–{deg(today.max)}
+              {/* By mid-morning the Bureau has no minimum left for today. */}
+              Today {today.min !== null && `${deg(today.min)}–`}
+              {deg(today.max)}
               {today.rainChance !== null && <span className={`ml-2 ${chanceTone(today.rainChance, today.rainMax) || 'font-normal text-muted'}`}>{today.rainChance}% rain</span>}
             </p>
             <p>{today.text || today.short}</p>

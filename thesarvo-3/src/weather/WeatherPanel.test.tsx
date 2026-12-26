@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
-import { chanceTone, dryingTone, RainLine, swellTone, tone } from './WeatherPanel'
+import { expect, it, vi } from 'vitest'
+import { PLACES } from './places'
+import { chanceTone, dryingTone, PlaceCard, RainLine, swellTone, tone } from './WeatherPanel'
 
 it('shows rain since 9 am, yesterday and the forecast as separate figures, and says so when there is no reading', () => {
   const { unmount } = render(<RainLine today={0} yesterday={2.94} />)
@@ -31,4 +32,13 @@ it('discounts a rain chance by the amount forecast', () => {
   expect(chanceTone(90, 15)).toBe('font-bold text-amber-deep')
   expect(chanceTone(40, 15)).toBe('')
   expect(chanceTone(90, null)).toBe('text-amber-deep')
+})
+
+it('shows only the maximum once today has no minimum left', async () => {
+  const date = new Date(Date.now() + 3_600_000).toISOString()
+  vi.stubGlobal('fetch', (url: string) => Promise.resolve(url.includes('/daily/') ? Response.json({ fcst: { daily: [{ date_utc: date, atm: { surf_air: { temp_max_cel: 22 } } }] } }) : new Response('', { status: 400 })))
+  render(<PlaceCard place={PLACES[0]} />)
+  expect((await screen.findByText(/^Today/)).textContent).toBe('Today 22°')
+  vi.unstubAllGlobals()
+  cleanup()
 })

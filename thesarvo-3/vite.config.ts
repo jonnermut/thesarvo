@@ -36,6 +36,24 @@ function devContentFiles(): Plugin {
   }
 }
 
+/** Dev only: the weather's `/bom` pass-through is a CloudFront behaviour, so borrow the live one. (`server.proxy` runs after the app.) */
+function devBom(): Plugin {
+  return {
+    name: 'dev-bom',
+    configureServer(server) {
+      server.middlewares.use('/bom', (req, res) => {
+        fetch(`https://thesarvo.com/bom${req.url}`).then(
+          async (answer) => {
+            res.writeHead(answer.status, { 'content-type': answer.headers.get('content-type') ?? 'application/json' })
+            res.end(Buffer.from(await answer.arrayBuffer()))
+          },
+          () => res.writeHead(502).end(),
+        )
+      })
+    },
+  }
+}
+
 // Guides are rendered on demand; only the paths listed here become static HTML at build time.
 // e.g. PRERENDER_PATHS="/g,/g/tasmania" npm run build
 // The static site (`npm run build-site`) builds no pages here: PRERENDER_PATHS is empty and build-site.ts renders them from
@@ -49,6 +67,7 @@ export default defineConfig({
   ...(staticSite && { ssr: { noExternal: true } }),
   plugins: [
     devContentFiles(),
+    devBom(),
     // The Lambda build (NITRO_PRESET=aws-lambda) carries the JS and CSS inside the function; behind CloudFront they would come from S3.
     ...(staticSite ? [] : [nitro(process.env.NITRO_PRESET === 'aws-lambda' ? { serveStatic: 'inline' } : undefined)]),
     tanstackStart(
