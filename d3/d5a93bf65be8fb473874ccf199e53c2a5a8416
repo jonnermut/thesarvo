@@ -1,0 +1,26 @@
+thesarvo-3/src/guide/view/HomeWeather.test.tsx
+  s_e20d0a1ebc47aa::t_30f559e4ecd70e 1-34,45-54
+  s_e20d0a1ebc47aa::t_fb9104d019a3b5 35-44
+thesarvo-3/src/guide/view/HomeWeather.tsx
+  s_e20d0a1ebc47aa::t_30f559e4ecd70e 14,24-26,29-33,35-44,69-70,80-81,84,89,93,106
+  s_e20d0a1ebc47aa::t_fb9104d019a3b5 45-47,71,90-91
+thesarvo-3/src/weather/WeatherPanel.tsx
+  s_e20d0a1ebc47aa::t_fb9104d019a3b5 52-53,58-62,64-65,70
+  s_e20d0a1ebc47aa::t_30f559e4ecd70e 40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d3d5a93bf65be8fb473874ccf199e53c2a5a8416",
+  "prompts": {},
+  "sessions": {
+    "s_e20d0a1ebc47aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff398479-4fb5-489d-a065-a87610773e55",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Jon Nermut <jon.nermut@gmail.com>"
+    }
+  }
+}
