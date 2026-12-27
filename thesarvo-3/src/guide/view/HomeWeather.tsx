@@ -6,14 +6,12 @@ import { iconKind, WeatherIcon } from '#/weather/icons'
 import { PLACES } from '#/weather/places'
 import type { Place } from '#/weather/places'
 import { deg, PlaceCard } from '#/weather/WeatherPanel'
-import { useRotation } from './useRotation'
 
-const WEATHER_SECONDS = 8
 const KEY = 'thesarvo.weather'
 /** Where the card's last height is kept, for the wide layout and the narrow one apart. */
 const heightKey = () => `${KEY}.height.${window.innerWidth >= 1024 ? 'wide' : 'narrow'}`
 
-/** The place a reader last picked, if any: the rotation starts there on their next visit. */
+/** The place a reader last picked, as an index into PLACES; -1 when they never have. */
 function remembered() {
   try {
     return PLACES.findIndex((p) => p.name === localStorage.getItem(KEY))
@@ -23,26 +21,30 @@ function remembered() {
 }
 
 /**
- * One place's weather as a card among the contents cards, rotating through the Weather page's places.
- * Every place's card sits in the same grid cell (the ones not showing invisible), so the card is always as tall as the tallest and the grid does not jump as it rotates;
- * a place's card mounts when its turn is near (the one showing, then the next), so a short visit asks about two places, not ten.
- * Hovering (or focusing) the card stops the rotation and opens a strip of every place below the card (over the cards beneath, not the forecast), each with today's high; picking one shows it,
- * remembers it, and carries the rotation on from there.
+ * One place's weather as a card among the contents cards: Hobart until the reader picks another, which is remembered.
+ * Loading the home page asks about that one place only. "Change area" opens a strip of every place below the card
+ * (over the cards beneath, not the forecast), each with today's high.
  */
 export function HomeWeather() {
-  const { at, held, hold, go, step } = useRotation(PLACES.length, WEATHER_SECONDS)
+  // Unknown until the page is up: the built page cannot know the choice, and showing a default first would fetch it for nothing.
+  const [at, setAt] = useState<number>()
+  useEffect(() => setAt(Math.max(remembered(), 0)), [])
+  const [choosing, setChoosing] = useState(false)
+  const card = useRef<HTMLLIElement>(null)
   useEffect(() => {
-    const i = remembered()
-    if (i >= 0) go(i)
-  }, [go])
-  // Which cards have mounted. The next one follows a moment later, so it is ready when the rotation reaches it.
-  const [seen, setSeen] = useState<ReadonlySet<number>>(new Set())
-  useEffect(() => {
-    setSeen((s) => new Set(s).add(at))
-    const t = setTimeout(() => setSeen((s) => new Set(s).add((at + 1) % PLACES.length)), 1500)
-    return () => clearTimeout(t)
-  }, [at])
-  // The card is small until the Bureau answers: keep the height it reached last time, so the cards beside and below do not jump (a different width reserves a little wrongly; the card still grows or shrinks to its content).
+    if (!choosing) return
+    const outside = (e: PointerEvent) => !card.current?.contains(e.target as Node) && setChoosing(false)
+    const escape = (e: KeyboardEvent) => e.key === 'Escape' && setChoosing(false)
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [choosing])
+  // The card is small until the Bureau answers: hold the height it had last time until then, so the cards beside and below do not jump.
+  const [settled, setSettled] = useState<string>()
+  const loading = at === undefined || settled !== PLACES[at].name
   const grid = useRef<HTMLDivElement>(null)
   const [reserved, setReserved] = useState<number>()
   useEffect(() => {
@@ -64,7 +66,9 @@ export function HomeWeather() {
     return () => ro.disconnect()
   }, [])
   const pick = (i: number) => {
-    go(i)
+    setAt(i)
+    setChoosing(false)
+    setReserved(grid.current?.offsetHeight) // Hold the card still while the new place loads.
     try {
       localStorage.setItem(KEY, PLACES[i].name)
     } catch {
@@ -73,45 +77,33 @@ export function HomeWeather() {
   }
   const footer = (
     <p className="flex items-center justify-between gap-3 border-t border-line pt-2 text-[13px]">
-      <button type="button" onClick={() => step(1)} className="text-link hover:underline">
-        Next area
+      <button type="button" onClick={() => setChoosing((c) => !c)} aria-expanded={choosing} className="text-link hover:underline">
+        Change area
       </button>
-      <span className="flex gap-1" aria-hidden>
-        {PLACES.map((p, i) => (
-          <span key={p.name} className={`size-1.5 rounded-full ${i === at ? 'bg-link' : 'bg-line'}`} />
-        ))}
-      </span>
       <Link to="/g/$" params={{ _splat: 'more/weather' }} className="text-link hover:underline">
-        All areas
+        All forecasts
       </Link>
     </p>
   )
   return (
-    <li aria-label="Weather" className="relative min-w-0" {...hold}>
-      <div ref={grid} className="grid lg:min-h-[39rem]" style={{ minHeight: reserved }}>
-        {PLACES.map((p, i) => (
-          (seen.has(i) || i === at) && (
-            <div key={p.name} className={`col-start-1 row-start-1 ${i === at ? '' : 'invisible'}`} aria-hidden={i !== at} inert={i !== at}>
-              <PlaceCard place={p} footer={footer} />
-            </div>
-          )
-        ))}
+    <li ref={card} aria-label="Weather" className="relative min-w-0">
+      <div ref={grid} className="grid lg:min-h-[39rem]" style={{ minHeight: loading ? reserved : undefined }}>
+        {at === undefined ? <div className="card p-3 text-sm text-muted">Weather…</div> : <PlaceCard key={PLACES[at].name} place={PLACES[at]} footer={footer} onSettled={setSettled} />}
       </div>
-      {held && (
+      {choosing && (
         <div className="card absolute inset-x-0 top-full z-10 -mt-1 p-2 shadow-lg">
           <ul className="grid grid-cols-5 gap-1">
             {PLACES.map((p, i) => (
               <Tile key={p.name} place={p} current={i === at} onPick={() => pick(i)} />
             ))}
           </ul>
-          <p className="mt-1.5 text-center text-[12px] text-muted">Pick an area to start there</p>
         </div>
       )}
     </li>
   )
 }
 
-/** A place's icon and high for today. The daily forecasts load when the strip first opens, then stay cached. */
+/** A place's icon and high for today. The daily forecasts load only when the strip is opened, then stay cached. */
 function Tile({ place, current, onPick }: { place: Place; current: boolean; onPick: () => void }) {
   const [days, setDays] = useState<Day[]>()
   useEffect(() => {

@@ -37,7 +37,7 @@ export function WeatherPanel() {
   )
 }
 
-/** One fetch per place for as long as the page lives, so a card that rotates back into view does not ask again. */
+/** One fetch per place for as long as the page lives, so a card shown again does not ask again. */
 const loaded = new Map<string, Promise<Weather>>()
 export function loadWeather(p: Place) {
   let w = loaded.get(p.name)
@@ -49,20 +49,25 @@ export function loadWeather(p: Place) {
   return w
 }
 
-/** `footer`, when given, sits along the bottom of the card. */
-export function PlaceCard({ place, footer }: { place: Place; footer?: ReactNode }) {
+/** `footer`, when given, sits along the bottom of the card; `onSettled` is told the place once its forecast has arrived or failed. */
+export function PlaceCard({ place, footer, onSettled }: { place: Place; footer?: ReactNode; onSettled?: (name: string) => void }) {
   const [state, setState] = useState<State>()
   const [explain, setExplain] = useState(false)
   useEffect(() => {
     let live = true
+    const settle = (s: State) => {
+      if (!live) return
+      setState(s)
+      onSettled?.(place.name)
+    }
     loadWeather(place).then(
-      (weather) => live && setState({ weather }),
-      () => live && setState({ error: true }),
+      (weather) => settle({ weather }),
+      () => settle({ error: true }),
     )
     return () => {
       live = false
     }
-  }, [place])
+  }, [place, onSettled])
   const weather = state && 'weather' in state ? state.weather : undefined
   const today = weather?.days[0]
   const now = weather?.now
