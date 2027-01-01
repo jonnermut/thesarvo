@@ -1,0 +1,21 @@
+.github/workflows/publisher.yml
+  s_77e7bc13f943c4::t_f58aff4b1b736d 25
+thesarvo-3/scripts/package-publisher.sh
+  s_77e7bc13f943c4::t_f58aff4b1b736d 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "90727c9e729382438413783b99a7be268ac31c1f",
+  "prompts": {},
+  "sessions": {
+    "s_77e7bc13f943c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dbaa1b8f-e92a-41f4-b460-cb247f9d7fbc",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Jon Nermut <jon.nermut@gmail.com>"
+    }
+  }
+}
