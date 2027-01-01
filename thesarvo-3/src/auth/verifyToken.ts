@@ -1,5 +1,5 @@
 import { createPublicKey, createVerify } from 'node:crypto'
-import type { JsonWebKey } from 'node:crypto'
+import type { webcrypto } from 'node:crypto'
 import { COGNITO } from './config'
 
 /**
@@ -8,7 +8,7 @@ import { COGNITO } from './config'
  */
 export type Editor = { sub: string; email: string; name: string; groups: string[] }
 
-type Jwk = JsonWebKey & { kid: string }
+type Jwk = webcrypto.JsonWebKey & { kid: string }
 type Options = { issuer: string; clientId: string | string[]; keys: () => Promise<Jwk[]>; now?: () => number }
 
 const part = (s: string) => JSON.parse(Buffer.from(s, 'base64url').toString('utf8')) as Record<string, unknown>
