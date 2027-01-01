@@ -1,0 +1,25 @@
+thesarvo-3/src/auth/verifyToken.ts
+  s_77e7bc13f943c4::t_301c13933bc015 2,11
+.github/workflows/thesarvo-3.yml
+  s_77e7bc13f943c4::t_c896d48196b78b 24
+thesarvo-3/package-lock.json
+  s_77e7bc13f943c4::t_fe6dded39a2123 38,3637-3639,3643,7479-7481
+thesarvo-3/package.json
+  s_77e7bc13f943c4::t_348fa4b6915acf 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4af7b8fca2b81b2eb24e6e2ad514ae0a5f8bbe0a",
+  "prompts": {},
+  "sessions": {
+    "s_77e7bc13f943c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dbaa1b8f-e92a-41f4-b460-cb247f9d7fbc",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Jon Nermut <jon.nermut@gmail.com>"
+    }
+  }
+}
